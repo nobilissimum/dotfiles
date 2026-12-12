@@ -1,3 +1,21 @@
+-- Outside tmux the plugin only moves between Vim splits. In Rex, continue to the next pane from the edge.
+local function navigate_rex()
+  if vim.env.TMUX or not vim.env.REX_BLOCK or vim.fn.executable("rex") == 0 then
+    return
+  end
+
+  local directions = { Left = "h", Down = "j", Up = "k", Right = "l" }
+  for name, key in pairs(directions) do
+    vim.api.nvim_create_user_command("TmuxNavigate" .. name, function()
+      local window = vim.api.nvim_get_current_win()
+      vim.cmd.wincmd(key)
+      if window == vim.api.nvim_get_current_win() then
+        vim.system({ "rex", "focus", "-s", vim.env.REX_BLOCK, name:lower(), "--wrap" })
+      end
+    end, { force = true })
+  end
+end
+
 return {
   "christoomey/vim-tmux-navigator",
   cmd = {
@@ -15,4 +33,5 @@ return {
     { "<c-l>", "<cmd><C-U>TmuxNavigateRight<cr>" },
     { "<c-\\>", "<cmd><C-U>TmuxNavigatePrevious<cr>" },
   },
+  config = navigate_rex,
 }
