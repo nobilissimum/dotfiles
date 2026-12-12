@@ -2,6 +2,7 @@
 local PREFIX = "ctrl+b"
 local TERMINAL = "com.superlogical.terminal"
 local SHELL = "com.superlogical.terminal.shell"
+local IS_WINDOWS = package.config:sub(1, 1) == "\\"
 
 -- Rex for Windows uses Ctrl for the shortcuts that use Cmd on macOS. Leave the ones that Neovim needs to the terminal.
 -- Pasting is still on ctrl+shift+v.
@@ -29,18 +30,12 @@ for i = 0, 9 do
   prefix(tostring(i), "client.tab.goto", { index = i + 1 })
 end
 
--- Closest match to last-window and last-pane: goes back through the history of focused panes
-prefix("l", "client.navigate.back")
-prefix("b", "client.navigate.back")
-prefix(";", "client.navigate.back")
-
 -- Panes
 prefix("shift+5", "pane.split", { direction = "right" }) -- %
 prefix("shift+'", "pane.split", { direction = "down" }) -- "
 prefix("x", "pane.close")
 prefix("z", "pane.zoom")
 prefix("o", "pane.focus_next")
-prefix("shift+1", "pane.move_to_new_tab") -- !
 prefix("shift+e", "pane.balance")
 
 for _, direction in ipairs({ "left", "down", "up", "right" }) do
@@ -189,7 +184,6 @@ prefix("]", "pane.paste")
 
 -- Misc
 prefix("shift+;", "client.palette.toggle") -- :
-prefix("shift+/", "client.key_hints.show") -- ?
 prefix("r", "session.refresh")
 prefix("shift+r", "client.config.reload")
 
@@ -245,4 +239,15 @@ navigate("ctrl+h", "pane.focus", { direction = "left" })
 navigate("ctrl+j", "pane.focus", { direction = "down" })
 navigate("ctrl+k", "pane.focus", { direction = "up" })
 navigate("ctrl+l", "pane.focus", { direction = "right" })
-navigate("ctrl+\\", "client.navigate.back")
+
+-- Rex for Windows doesn't have these actions yet, and warns about them whenever a window opens
+if not IS_WINDOWS then
+  -- Closest match to last-window and last-pane: goes back through the history of focused panes
+  prefix("l", "client.navigate.back")
+  prefix("b", "client.navigate.back")
+  prefix(";", "client.navigate.back")
+  navigate("ctrl+\\", "client.navigate.back")
+
+  prefix("shift+1", "pane.move_to_new_tab") -- !
+  prefix("shift+/", "client.key_hints.show") -- ?
+end
