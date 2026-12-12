@@ -192,7 +192,10 @@ local function navigate(key, action, args)
     if wants_key(ctx) then
       return false -- Rex then sends the key to the terminal
     end
-    rex.client.perform({ action = action, args = args })
+    local _, err = rex.client.perform({ action = action, args = args })
+    if err and args then -- The app refuses this while its Remote Control setting is off
+      rex.session.focus_direction({ direction = args.direction, wrap = true })
+    end
     return true
   end)
 end
