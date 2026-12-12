@@ -1,6 +1,12 @@
 -- Outside tmux the plugin only moves between Vim splits. In Rex, continue to the next pane from the edge.
 local function navigate_rex()
-  if vim.env.TMUX or not vim.env.REX_BLOCK or vim.fn.executable("rex") == 0 then
+  if vim.env.TMUX or not vim.env.REX_BLOCK then
+    return
+  end
+
+  -- WSL only has the Windows CLI
+  local rex = vim.fn.executable("rex") == 1 and "rex" or "rex.com"
+  if vim.fn.executable(rex) == 0 then
     return
   end
 
@@ -10,7 +16,7 @@ local function navigate_rex()
       local window = vim.api.nvim_get_current_win()
       vim.cmd.wincmd(key)
       if window == vim.api.nvim_get_current_win() then
-        vim.system({ "rex", "focus", "-s", vim.env.REX_BLOCK, name:lower(), "--wrap" })
+        vim.system({ rex, "focus", "-s", vim.env.REX_BLOCK, name:lower(), "--wrap" })
       end
     end, { force = true })
   end

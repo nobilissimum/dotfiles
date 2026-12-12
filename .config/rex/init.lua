@@ -3,6 +3,12 @@ local PREFIX = "ctrl+b"
 local TERMINAL = "com.superlogical.terminal"
 local SHELL = "com.superlogical.terminal.shell"
 
+-- Rex for Windows uses Ctrl for the shortcuts that use Cmd on macOS. Leave the ones that Neovim needs to the terminal.
+-- Pasting is still on ctrl+shift+v.
+for _, key in ipairs({ "d", "f", "g", "v", "[", "]", "/" }) do
+  rex.unbind("ctrl+" .. key)
+end
+
 local function prefix(key, action, args)
   rex.bind(PREFIX .. ">" .. key, action, args)
 end
@@ -162,10 +168,17 @@ local passthrough = {
 }
 
 local function wants_key(ctx)
-  local process = rex.block.call(TERMINAL, "process", { session_id = ctx.session_id, block_id = ctx.block_id })
+  local target = { session_id = ctx.session_id, block_id = ctx.block_id }
+  local process = rex.block.call(TERMINAL, "process", target)
   local name = process and process.foreground and process.foreground.name
   if not name then
     return false
+  end
+
+  -- Rex can't see the processes inside WSL, so go by whether a full-screen program is running
+  if name == "wsl.exe" then
+    local modes = rex.block.call(TERMINAL, "modes", target)
+    return modes ~= nil and modes.screen == "alternate"
   end
 
   -- Nix names the real binary .nvim-wrapped
