@@ -81,9 +81,50 @@ prefix("shift+[", "swap_pane", { offset = -1 }) -- {
 prefix("shift+]", "swap_pane", { offset = 1 }) -- }
 
 -- Sessions
+
+-- Same as get_session_name in .shrc/tools/common.sh: /home/me/workspace/repositories is workspace-repositories
+local function session_name(path)
+  local parts = {}
+  for part in path:gmatch("[^/]+") do
+    parts[#parts + 1] = (part:gsub("%.", "-"))
+  end
+  if #parts > 0 then
+    return table.concat(parts, "-", math.max(1, #parts - 1))
+  end
+end
+
+rex.action({
+  name = "rename_session",
+  title = "Rename Session from Current Directory",
+  category = "Sessions",
+  run = function(ctx)
+    local target = { session_id = ctx.session_id, block_id = ctx.block_id }
+    local result = ctx.block_id and rex.block.call(TERMINAL, "pwd", target)
+    local path = result and result.pwd and result.pwd:match("^file://[^/]*(/.*)$")
+    local name = path and session_name(path)
+    if not name then
+      rex.client.queue("session.rename")
+      return
+    end
+
+    local label, reason = rex.ui.input({ title = "Rename session", value = name })
+    if reason == "unsupported" then
+      label = name
+    end
+    if not label then
+      return
+    end
+
+    local _, err = rex.session.set_label({ label = label })
+    if err then
+      error(err, 0)
+    end
+  end,
+})
+prefix("shift+4", "rename_session") -- $
+
 prefix("d", "client.window.close") -- The session keeps running, like detach
 prefix("s", "session.switch")
-prefix("shift+4", "session.rename") -- $
 prefix("shift+9", "session.previous") -- (
 prefix("shift+0", "session.next") -- )
 prefix("w", "pane.go_to")
@@ -118,7 +159,7 @@ rex.action({
       return
     end
 
-    local label = path:match("([^/]+)/*$") or path
+    local label = session_name(path) or path
     local list, list_err = rex.call("session.list")
     if list_err then
       error(list_err, 0)
